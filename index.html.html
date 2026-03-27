@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mapa Mental – Soluções Baseadas em Dados de Ciclos Anteriores</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #0f1923;
+    color: #e0e6ef;
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  h1.titulo {
+    text-align: center;
+    font-size: 1.6rem;
+    color: #f0c040;
+    margin-bottom: 6px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .subtitulo {
+    text-align: center;
+    font-size: 0.85rem;
+    color: #7a9cbf;
+    margin-bottom: 30px;
+  }
+
+  /* ── LEGENDA ── */
+  .legenda {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 30px;
+  }
+  .legenda-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    color: #c0cfe0;
+  }
+  .legenda-cor {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+  }
+
+  /* ── GRID DE ÁREAS ── */
+  .grid-areas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 24px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  /* ── CARD DE ÁREA ── */
+  .area-card {
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+  }
+
+  .area-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    cursor: pointer;
+    user-select: none;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+
+  .area-header .icon { font-size: 1.4rem; }
+  .area-header .toggle { margin-left: auto; font-size: 1rem; transition: transform 0.3s; }
+  .area-header.collapsed .toggle { transform: rotate(-90deg); }
+
+  .area-body {
+    padding: 0 14px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: #161f2b;
+  }
+
+  /* ── CARD DE PROBLEMA ── */
+  .problema-card {
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.07);
+  }
+
+  .problema-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 14px;
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+
+  .problema-header .p-icon { font-size: 1rem; margin-top: 1px; }
+  .problema-header .p-toggle { margin-left: auto; font-size: 0.75rem; transition: transform 0.3s; flex-shrink: 0; }
+  .problema-header.collapsed .p-toggle { transform: rotate(-90deg); }
+
+  .problema-body {
+    padding: 0 14px 12px;
+    font-size: 0.78rem;
+    line-height: 1.55;
+    background: rgba(0,0,0,0.18);
+  }
+
+  /* ── SEÇÕES INTERNAS ── */
+  .secao {
+    margin-top: 8px;
+  }
+  .secao-titulo {
+    font-weight: 700;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 4px;
+    opacity: 0.75;
+  }
+
+  /* ── TAGS ── */
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+  .tag {
+    padding: 3px 9px;
+    border-radius: 20px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+
+  /* ── 5W2H ── */
+  .w2h-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 10px;
+    margin-top: 4px;
+  }
+  .w2h-item { font-size: 0.72rem; }
+  .w2h-label { font-weight: 700; opacity: 0.7; }
+
+  /* ── CORES POR ÁREA ── */
+  /* Comercial – laranja */
+  .area-comercial .area-header  { background: #b84a00; color: #ffe8d0; }
+  .area-comercial .area-body    { border-top: 3px solid #b84a00; }
+  .area-comercial .problema-header { background: rgba(184,74,0,0.22); color: #ffcba0; }
+  .area-comercial .secao-titulo { color: #ff9a5c; }
+  .area-comercial .tag          { border-color: rgba(184,74,0,0.4); color: #ffcba0; }
+
+  /* Financeiro – verde */
+  .area-financeiro .area-header  { background: #1a6b3a; color: #d0ffe0; }
+  .area-financeiro .area-body    { border-top: 3px solid #1a6b3a; }
+  .area-financeiro .problema-header { background: rgba(26,107,58,0.22); color: #a0ffbe; }
+  .area-financeiro .secao-titulo { color: #5de89a; }
+  .area-financeiro .tag          { border-color: rgba(26,107,58,0.4); color: #a0ffbe; }
+
+  /* Marketing – roxo */
+  .area-marketing .area-header  { background: #5b2d8e; color: #e8d0ff; }
+  .area-marketing .area-body    { border-top: 3px solid #5b2d8e; }
+  .area-marketing .problema-header { background: rgba(91,45,142,0.22); color: #d4a0ff; }
+  .area-marketing .secao-titulo { color: #c07aff; }
+  .area-marketing .tag          { border-color: rgba(91,45,142,0.4); color: #d4a0ff; }
+
+  /* Gestão – azul */
+  .area-gestao .area-header  { background: #0d4f8a; color: #d0e8ff; }
+  .area-gestao .area-body    { border-top: 3px solid #0d4f8a; }
+  .area-gestao .problema-header { background: rgba(13,79,138,0.22); color: #90c8ff; }
+  .area-gestao .secao-titulo { color: #5aadff; }
+  .area-gestao .tag          { border-color: rgba(13,79,138,0.4); color: #90c8ff; }
+
+  /* Pessoas – rosa */
+  .area-pessoas .area-header  { background: #8a1a5e; color: #ffd0ee; }
+  .area-pessoas .area-body    { border-top: 3px solid #8a1a5e; }
+  .area-pessoas .problema-header { background: rgba(138,26,94,0.22); color: #ffa0d8; }
+  .area-pessoas .secao-titulo { color: #ff6fc0; }
+  .area-pessoas .tag          { border-color: rgba(138,26,94,0.4); color: #ffa0d8; }
+
+  /* Operacional – amarelo */
+  .area-operacional .area-header  { background: #7a6000; color: #fff5c0; }
+  .area-operacional .area-body    { border-top: 3px solid #7a6000; }
+  .area-operacional .problema-header { background: rgba(122,96,0,0.22); color: #ffe880; }
+  .area-operacional .secao-titulo { color: #ffd740; }
+  .area-operacional .tag          { border-color: rgba(122,96,0,0.4); color: #ffe880; }
+
+  /* ── BOTÕES GLOBAIS ── */
+  .controles {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 22px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    padding: 7px 18px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 600;
+    background: #1e3a55;
+    color: #a0c8f0;
+    transition: background 0.2s;
+  }
+  .btn:hover { background: #2a5080; }
+
+  /* ── RESPONSIVO ── */
+  @media (max-width: 600px) {
+    .w2h-grid { grid-template-columns: 1fr; }
+    h1.titulo { font-size: 1.2rem; }
+  }
+</style>
+</head>
+<body>
+
+<h1 class="titulo">🗺️ Mapa Mental da naty ali — Soluções Baseadas em Dados de Ciclos Anteriores</h1>
+<p class="subtitulo">Diagnóstico completo de problemas empresariais com soluções práticas e plano de ação 5W2H</p>
+
+<div class="legenda">
+  <div class="legenda-item"><div class="legenda-cor" style="background:#b84a00"></div> Comercial (7 temas)</div>
+  <div class="legenda-item"><div class="legenda-cor" style="background:#1a6b3a"></div> Financeiro (5 temas)</div>
+  <div class="legenda-item"><div class="legenda-cor" style="background:#5b2d8e"></div> Marketing (9 temas)</div>
+  <div class="legenda-item"><div class="legenda-cor" style="background:#0d4f8a"></div> Gestão (7 temas)</div>
+  <div class="legenda-item"><div class="legenda-cor" style="background:#8a1a5e"></div> Pessoas (5 temas)</div>
+  <div class="legenda-item"><div class="legenda-cor" style="background:#7a6000"></div> Operacional (7 temas)</div>
+</div>
+
+<div class="controles">
+  <button class="btn" onclick="expandirTudo()">▼ Expandir Tudo</button>
+  <button class="btn" onclick="recolherTudo()">▲ Recolher Tudo</button>
+</div>
+
+<div class="grid-areas" id="mapa">
+
+  <!-- ══════════════════════════════════════════
+       ÁREA 1 – COMERCIAL
+  ══════════════════════════════════════════ -->
+  <div class="area-card area-comercial">
+    <div class="area-header" onclick="toggleArea(this)">
+      <span class="icon">🛒</span> COMERCIAL
+      <span class="toggle">▼</span>
+    </div>
+    <div class="area-body">
+
+      <!-- P1 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Não consigo vender mais, as vendas estão paradas."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Ausência de processo comercial estruturado: sem funil, sem acompanhamento, sem scripts.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Estruturar funil de vendas (topo, meio e fundo)</span>
+              <span class="tag">Criar script de abordagem e follow-up</span>
+              <span class="tag">Contratar ou treinar um vendedor dedicado</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Criar processo de vendas</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Aumentar conversão</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócio + consultor</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 30 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Na empresa</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Mapear etapas e criar scripts</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Horas internas</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- P2 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Os clientes chegam, mas não fecham. Não sei o que estou fazendo de errado."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Falta de técnica de fechamento e acompanhamento pós-visita.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Treinar equipe em técnicas de conversão e follow-up</span>
+              <span class="tag">Implantar rotina de acompanhamento (CRM ou planilha)</span>
+              <span class="tag">Criar proposta comercial padronizada</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Implantar follow-up</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Converter mais leads</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Vendedor</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 15 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> No CRM ou planilha</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Ligar/enviar mensagem em 24h após contato</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Zero custo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- P3 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Preciso trazer clientes para um novo serviço/produto, mas não sei por onde começar."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Falta de estratégia de lançamento e comunicação direcionada para o novo produto.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Definir persona e canal ideal para o novo produto</span>
+              <span class="tag">Criar oferta de lançamento (desconto inicial)</span>
+              <span class="tag">Prospectar clientes ativos da base com o novo serviço</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Lançar novo produto</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Ampliar faturamento</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócio + consultor</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 45 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Redes sociais e WhatsApp</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Campanha segmentada</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Verba de marketing</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- P4 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Faço muito desconto para fechar, mas mesmo assim não consigo vender."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Prática excessiva de descontos sem estratégia, corroendo margem sem melhorar a percepção de valor.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Definir política de descontos com teto máximo</span>
+              <span class="tag">Treinar equipe em venda de valor (não de preço)</span>
+              <span class="tag">Revisar precificação e margem mínima aceitável</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Criar política de desconto</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Proteger margem</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócio</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 15 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Reunião interna</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Definir % máximo e treinamento</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Zero custo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- P5 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Quero buscar clientes novos, mas não sei como prospectar."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Ausência de prospecção ativa — cliente depende só de indicação, sem estratégia de captação de leads.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Criar rotina de prospecção ativa (WhatsApp, LinkedIn)</span>
+              <span class="tag">Desenvolver portfólio e material de apresentação</span>
+              <span class="tag">Participar de feiras, eventos e grupos de networking</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Implantar prospecção ativa</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Crescer a base de clientes</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócio</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 30 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> WhatsApp e LinkedIn</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Meta de 5 contatos/dia</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Zero custo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- P6 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Durante a semana, só vendo bem no fim de semana. Tem pouco movimento."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Sazonalidade e baixa rotatividade em dias úteis, sem ações para equilibrar demanda.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Criar ações específicas para dias de baixo movimento</span>
+              <span class="tag">Fidelizar clientes com programa de retorno (cashback, pontos)</span>
+              <span class="tag">Mapear horários e criar estratégia de agendamento</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Ações para dias fracos</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Equilibrar faturamento</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Equipe</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 30 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> PDV e redes sociais</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Promoção segmentada</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Custo de promoção</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- P7 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Perco muitos clientes, eles não voltam a comprar."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Falta de estratégia de fidelização e pós-venda.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Criar programa de fidelidade ou cashback</span>
+              <span class="tag">Implantar pesquisa de satisfação e pós-venda</span>
+              <span class="tag">Trabalhar CRM para acompanhar clientes inativos</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Fidelizar clientes</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Aumentar LTV</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Atendimento</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 45 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> CRM e WhatsApp</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Régua de relacionamento</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Custo da plataforma</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /area-body comercial -->
+  </div><!-- /area-card comercial -->
+
+
+  <!-- ══════════════════════════════════════════
+       ÁREA 2 – FINANCEIRO
+  ══════════════════════════════════════════ -->
+  <div class="area-card area-financeiro">
+    <div class="area-header" onclick="toggleArea(this)">
+      <span class="icon">💰</span> FINANCEIRO
+      <span class="toggle">▼</span>
+    </div>
+    <div class="area-body">
+
+      <!-- F1 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Eu vendo bastante, mas no final do mês não sobra dinheiro."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Ausência de controle financeiro: finanças PF e PJ misturadas, sem fluxo de caixa, sem DRE.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Separar conta PF e PJ imediatamente</span>
+              <span class="tag">Implantar fluxo de caixa simples (planilha ou app)</span>
+              <span class="tag">Elaborar DRE mensal para entender lucro real</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Separar finanças e implantar fluxo de caixa</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Entender resultado real</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócio + consultor</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 15 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Banco e planilha</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Abrir conta PJ + planilha de entradas/saídas</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Zero custo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- F2 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Às vezes acho que estou cobrando barato, mas não sei."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Precificação incorreta ou sem base em custos reais — cliente precifica no feeling.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Fazer ficha técnica de custo por produto/serviço</span>
+              <span class="tag">Calcular ponto de equilíbrio e margem mínima</span>
+              <span class="tag">Revisar preços à luz da concorrência e valor percebido</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Revisar precificação</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Garantir margem</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócio + consultor</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 30 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Planilha</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Mapear custos fixos e variáveis</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Zero custo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- F3 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Vendo muito, mas quanto mais vendo, mais gasto."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Margem negativa ou desconhecida por produto/serviço — cliente pode estar vendendo itens com prejuízo.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Analisar quais serviços/produtos têm maior margem</span>
+              <span class="tag">Eliminar ou reprecificar itens com margem negativa</span>
+              <span class="tag">Revisar estrutura de custos (tributação, fornecedores)</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Analisar margem por produto</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Focar no que gera lucro</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócio + contador</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 30 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Planilha de DRE</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Mapear CMV e despesas por item</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Zero custo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- F4 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Não tenho dinheiro para investir, mas preciso crescer."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Desconhecimento sobre acesso a crédito e financiamento disponíveis para pequenos negócios.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Apresentar propostas de crédito (Pronampe, BNDES, bancos parceiros)</span>
+              <span class="tag">Organizar documentação para solicitar crédito</span>
+              <span class="tag">Estudar alternativa de parceria ou consórcio</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Acessar linha de crédito</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Financiar crescimento</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócio + consultor</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 45 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Banco ou fintech</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Levantar documentação e simular</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Conforme linha de crédito</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- F5 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Não tenho financeiro organizado. Só vejo quando sobra ou falta."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Ausência de rotina diária/semanal financeira e falta de constância nos registros.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Criar rotina de lançamentos simples de fácil adesão</span>
+              <span class="tag">Usar planilha ou app simples</span>
+              <span class="tag">Definir responsável pelo financeiro na equipe</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Implantar rotina financeira</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Ter dados confiáveis</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócio ou admin</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> Imediato</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Planilha ou app</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Lançar tudo toda semana</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Zero custo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div><!-- /financeiro -->
+
+
+  <!-- ══════════════════════════════════════════
+       ÁREA 3 – MARKETING
+  ══════════════════════════════════════════ -->
+  <div class="area-card area-marketing">
+    <div class="area-header" onclick="toggleArea(this)">
+      <span class="icon">📣</span> MARKETING
+      <span class="toggle">▼</span>
+    </div>
+    <div class="area-body">
+
+      <!-- M1 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Não consigo vender porque as pessoas não me conhecem."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Ausência de presença digital: sem Instagram ativo, sem site, sem Google Meu Negócio.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Criar/otimizar perfil no Instagram e Google Meu Negócio</span>
+              <span class="tag">Desenvolver calendário de conteúdo mensal</span>
+              <span class="tag">Criar site simples ou landing page</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Estruturar presença digital</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Ser encontrado pelo cliente</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócio ou social media</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 30 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Instagram, Google</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Abrir perfis e postar 3x/semana</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Custo de criação de site</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- M2 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Posto bastante, mas ninguém engaja e não vendo pelo Instagram."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Conteúdo digital sem estratégia: posts aleatórios e sem apelo para a persona, sem objetivos de conversão.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Criar calendário de conteúdo com objetivos por publicação</span>
+              <span class="tag">Definir persona e adaptar linguagem/visual para ela</span>
+              <span class="tag">Testar anúncios pagos (Meta Ads) direcionados</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Criar estratégia de conteúdo</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Converter seguidores em clientes</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócio ou social media</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 30 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Instagram</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Calendário editorial mensal</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Verba de anúncios</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- M3 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Tenho muitos produtos, mas não sei para quem falar ou em qual rede."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Posicionamento confuso: múltiplos produtos falando com personas diferentes sem segmentação.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Mapear personas e definir produto/canal principal</span>
+              <span class="tag">Escolher 1-2 produtos para comunicar com clareza</span>
+              <span class="tag">Criar grade de conteúdo segmentada por produto e persona</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Segmentar comunicação por persona</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Reduzir confusão e aumentar conversão</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócio + consultor</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 30 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Instagram e site</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Definir persona e adaptar conteúdo</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Zero custo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- M4 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Não sei se estou no Instagram, Facebook, LinkedIn ou onde..."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Falta de definição de canal de marketing adequado à persona — mistura canais sem estratégia.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Fazer estudo de persona e mapear onde ela está</span>
+              <span class="tag">Concentrar esforços em 1-2 canais prioritários</span>
+              <span class="tag">Criar calendário específico por canal</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Definir canal prioritário</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Focar energia onde o cliente está</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócio + consultor</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 15 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Reunião de estratégia</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Pesquisa de persona</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Zero custo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- M5 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Não apareço no Google e não tenho avaliações."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Ausência no Google Meu Negócio e falta de estratégia de reputação online.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Criar e otimizar perfil no Google Meu Negócio</span>
+              <span class="tag">Solicitar avaliações aos clientes</span>
+              <span class="tag">Responder todas as avaliações (positivas e negativas)</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Otimizar Google Meu Negócio</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Ser encontrado localmente</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócio</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 7 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Google</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Preencher perfil e pedir avaliações</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Zero custo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- M6 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Não tenho nenhuma estratégia de conteúdo. Posto quando lembro."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Falta de constância e ausência de calendário de posts com objetivos definidos.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Criar calendário de conteúdo mensal com datas e temas</span>
+              <span class="tag">Produzir conteúdos em lote (batching semanal)</span>
+              <span class="tag">Usar ferramentas de agendamento (Meta Business Suite)</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Criar calendário de conteúdo</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Manter constância nas redes sociais</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócio ou social media</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 15 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Redes sociais</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Planejar 1 mês de posts por vez</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Zero custo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- M7 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Não sei quem é meu cliente ideal."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Ausência de definição de persona e público-alvo — gera desperdício de energia e comunicação genérica.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Conduzir estudo de persona com o cliente</span>
+              <span class="tag">Mapear clientes mais lucrativos e traçar perfil</span>
+              <span class="tag">Criar comunicação e oferta específica para a persona</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Definir persona</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Direcionar esforços</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócio + consultor</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 15 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Reunião de estratégia</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Entrevistas e análise da base de clientes</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Zero custo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- M8 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Não tenho site e os clientes reclamam que não me acham."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Ausência de site e baixa credibilidade digital — falta de canais para facilitar contato.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Criar landing page simples com serviços e contato (Linktree, Canva site)</span>
+              <span class="tag">Criar portfólio digital</span>
+              <span class="tag">Desenvolver site completo com SEO básico</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Criar site ou landing page</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Aumentar credibilidade</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócio + designer/dev</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 45 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Internet</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Contratar freelancer ou usar plataforma</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> R$500–R$3.000</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- M9 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Quero trabalhar isca digital, mas não sei como."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Ausência de estratégia de geração de leads — nunca usou material gratuito para capturar contatos.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Criar checklist, e-book ou vídeo gratuito como isca digital</span>
+              <span class="tag">Criar página de captura (landing page) para o lead</span>
+              <span class="tag">Nutrir leads captados com sequência de WhatsApp/e-mail</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Criar isca digital</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Capturar leads qualificados</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócio + consultor</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 30 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Redes sociais e landing page</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Produzir material e divulgar</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Custo de divulgação</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div><!-- /marketing -->
+
+
+  <!-- ══════════════════════════════════════════
+       ÁREA 4 – GESTÃO
+  ══════════════════════════════════════════ -->
+  <div class="area-card area-gestao">
+    <div class="area-header" onclick="toggleArea(this)">
+      <span class="icon">📊</span> GESTÃO
+      <span class="toggle">▼</span>
+    </div>
+    <div class="area-body">
+
+      <!-- G1 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Não sei nenhum número para acompanhar."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Ausência total de metas, indicadores e KPIs — cliente gerencia no feeling.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Definir 3-5 KPIs essenciais para o negócio</span>
+              <span class="tag">Criar acompanhamento mensal dos indicadores</span>
+              <span class="tag">Implantar dashboard simples (planilha ou Notion)</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Definir e acompanhar KPIs</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Tomar decisões com dados</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócio</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 30 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Planilha ou Notion</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Definir metas e revisar mensalmente</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Zero custo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- G2 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Meu sócio e eu não conversamos direito. Cada um faz o que quer."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Desalinhamento entre sócios: ausência de reuniões, falta de propósito comum e cultura da empresa não definida.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Implantar reunião mensal de sócios com pauta estruturada</span>
+              <span class="tag">Definir papéis e responsabilidades de cada sócio</span>
+              <span class="tag">Trabalhar missão, visão e valores da empresa</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Implantar reuniões de sócios</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Alinhar visão e decisões</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócios</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 15 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Reunião presencial</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Pauta mensal com metas</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Zero custo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- G3 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Não tenho tempo pra nada. Fico apagando incêndio o dia todo."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Centralização, falta de delegação e gestão de tempo ineficiente.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Mapear tarefas e identificar o que pode ser delegado</span>
+              <span class="tag">Criar agenda semanal com blocos de tempo por atividade</span>
+              <span class="tag">Capacitar colaborador para absorver tarefas delegadas</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Delegar tarefas e organizar tempo</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Focar no estratégico</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócio</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 30 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Na empresa</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Mapeamento de rotina + treinamento de equipe</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Zero custo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- G4 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Não sei como vai ser quando eu quiser sair da empresa ou me afastar."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Ausência de plano de sucessão e dependência total do dono — processos não documentados.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Documentar processos críticos do negócio</span>
+              <span class="tag">Identificar e desenvolver liderança interna para sucessão</span>
+              <span class="tag">Avaliar modelo de franquia ou parceria estratégica</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Criar plano de sucessão</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Garantir continuidade</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócio + consultor</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 90 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Documentação interna</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Mapear processos e treinar líder</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Zero custo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- G5 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Quero crescer, mas não consigo escalar sem perder qualidade."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Falta de estrutura para escalabilidade: sem processos, sem equipe preparada.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Mapear e padronizar processos críticos (POPs)</span>
+              <span class="tag">Avaliar necessidade de contratação ou automação</span>
+              <span class="tag">Estudar expansão de linha de produtos ou serviços</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Estruturar para escalar</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Crescer sem perder qualidade</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócio + equipe</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 60 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Na empresa</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Documentar processos e contratar</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Custo de contratação</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- G6 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Não sei de onde vêm os clientes que chegam hoje."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Ausência de rastreamento de origem de clientes e de CRM ou cadastro.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Perguntar a fonte de cada novo cliente e registrar</span>
+              <span class="tag">Implantar CRM simples (Planilha, HubSpot free, Notion)</span>
+              <span class="tag">Analisar canais com maior retorno e dobrar neles</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Implantar rastreamento e CRM</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Entender o que funciona</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócio</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 15 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Planilha ou CRM</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Perguntar origem no primeiro contato</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Zero custo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div><!-- /gestão -->
+
+
+  <!-- ══════════════════════════════════════════
+       ÁREA 5 – PESSOAS
+  ══════════════════════════════════════════ -->
+  <div class="area-card area-pessoas">
+    <div class="area-header" onclick="toggleArea(this)">
+      <span class="icon">👥</span> PESSOAS
+      <span class="toggle">▼</span>
+    </div>
+    <div class="area-body">
+
+      <!-- Pe1 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Minha equipe não veste a camisa. Ninguém é engajado."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Baixo engajamento da equipe: falta de propósito comunicado e sem política de reconhecimento.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Definir e comunicar propósito e cultura da empresa</span>
+              <span class="tag">Criar política de bonificação e reconhecimento</span>
+              <span class="tag">Implantar reuniões de equipe semanais com indicadores</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Engajar equipe</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Aumentar produtividade</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócio/líder</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 30 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Na empresa</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Comunicar propósito e criar incentivos</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Custo de bonificação</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pe2 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Não consigo contratar bons funcionários."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Dificuldade de contratação: sem processo de R&S e critérios definidos.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Criar descrição de cargo e perfil ideal para cada função</span>
+              <span class="tag">Usar canais adequados (SINE, LinkedIn, Catho, IFSul)</span>
+              <span class="tag">Buscar parceria com empresas de RH ou estagiários</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Criar processo de contratação</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Contratar melhor</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócio</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 30 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> SINE, LinkedIn</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Criar perfil e divulgar vaga</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Zero a R$200</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pe3 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Perco muito funcionário. Eles ficam pouco tempo e vão embora."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Alto turnover: falta de integração, clima ruim ou ausência de plano de carreira.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Aplicar pesquisa de clima organizacional</span>
+              <span class="tag">Criar plano de integração (onboarding) para novos colaboradores</span>
+              <span class="tag">Criar plano de carreira e política de reconhecimento</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Reduzir turnover</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Estabilizar equipe</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócio/RH</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 45 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Na empresa</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Pesquisa de clima + onboarding</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Zero custo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pe4 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Sou muito centralizador. Não consigo passar as coisas para minha equipe."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Liderança centralizadora: dificuldade de delegar e desenvolver equipe.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Mapeamento de tarefas para definir o que delegar</span>
+              <span class="tag">Treinamento de liderança e comunicação assertiva</span>
+              <span class="tag">Criar acompanhamento sem microgerenciamento</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Desenvolver habilidade de delegação</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Liberar tempo estratégico</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócio</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 30 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Coaching ou curso</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Mapear tarefas e delegar com checklist</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Custo do curso</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pe5 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Minha equipe não sabe o que está sendo cobrado delas. Não tem meta."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Ausência de metas e indicadores compartilhados com a equipe.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Criar metas individuais e coletivas por função</span>
+              <span class="tag">Compartilhar indicadores com a equipe mensalmente</span>
+              <span class="tag">Vincular bonificação ao atingimento de metas</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Criar metas e compartilhar indicadores</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Alinhar equipe</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócio/líder</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 30 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Reunião de equipe</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Quadro de metas visível</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Zero custo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div><!-- /pessoas -->
+
+
+  <!-- ══════════════════════════════════════════
+       ÁREA 6 – OPERACIONAL
+  ══════════════════════════════════════════ -->
+  <div class="area-card area-operacional">
+    <div class="area-header" onclick="toggleArea(this)">
+      <span class="icon">⚙️</span> OPERACIONAL
+      <span class="toggle">▼</span>
+    </div>
+    <div class="area-body">
+
+      <!-- O1 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Cada um faz do seu jeito. Não tem padrão no meu negócio."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Ausência de processos padronizados, checklists e POPs (Procedimentos Operacionais Padrão).</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Mapear os principais processos da empresa</span>
+              <span class="tag">Criar checklists por etapa do serviço</span>
+              <span class="tag">Elaborar POPs (Procedimento Operacional Padrão) por setor</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Criar POPs e checklists</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Padronizar entregas</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócio + equipe</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 45 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Documentação interna</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Mapear fluxo e documentar</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Zero custo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- O2 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Meu estoque é um caos. Não sei o que tenho, não sei o que falta."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Ausência de controle e organização de estoque: sem sistema, sem registro, sem responsável.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Cadastrar produtos e quantidades em planilha ou sistema</span>
+              <span class="tag">Definir responsável pelo estoque e rotina de conferência</span>
+              <span class="tag">Implantar sistema simples de entrada/saída de estoque</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Organizar estoque</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Evitar perdas e rupturas</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Responsável de estoque</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 30 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Depósito/sistema</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Cadastrar e conferir semanalmente</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Zero custo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- O3 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Tenho dificuldade de usar o sistema. Acabo usando planilha porque é mais fácil."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Sistema inadequado ou sem treinamento — cliente não usa o ERP/CRM por falta de capacitação.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Avaliar se o sistema atual atende às necessidades reais</span>
+              <span class="tag">Contratar treinamento do sistema com o fornecedor</span>
+              <span class="tag">Avaliar migração para sistema mais adequado ao porte</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Treinar no sistema ou trocar</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Ter dados organizados</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócio + equipe</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 30 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> No sistema</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Treinamento com fornecedor</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Custo do treinamento</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- O4 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Percebo tempo com tarefas repetitivas. Quero automatizar mas não sei como."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Processos manuais e repetitivos sem automação — cliente desconhece ferramentas digitais disponíveis.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Mapear tarefas repetitivas com maior impacto de tempo</span>
+              <span class="tag">Usar IA e ferramentas para automatizar (ChatGPT, n8n, Zapier)</span>
+              <span class="tag">Integrar sistemas para eliminar retrabalho</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Automatizar tarefas repetitivas</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Ganhar tempo para a equipe</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócio + equipe</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 45 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Sistemas e apps</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Mapear e implantar automações</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Zero a R$100/mês</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- O5 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Minha entrega é desorganizada. Às vezes atrasa, às vezes falta produto."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Logística de entrega ineficiente: rotas mal planejadas, falta de sistema e comunicação falha.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Criar roteiro de entregas por região e horário</span>
+              <span class="tag">Usar app de roteirização (Google Maps, Waze)</span>
+              <span class="tag">Melhorar comunicação com cliente sobre status da entrega</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Organizar logística de entrega</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Cumprir prazos e satisfazer cliente</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Responsável de entrega</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 30 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Rota de entrega</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Roteirizar e comunicar status</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Zero custo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- O6 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Quero gerar orçamentos mais rápido e ter relatórios automáticos."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Orçamentos manuais e ausência de relatórios automatizados de vendas ou compras.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Usar planilha modelo ou sistema de orçamento automático</span>
+              <span class="tag">Implantar sistema com geração automática de orçamentos</span>
+              <span class="tag">Criar relatórios automáticos no sistema ou BI simples</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Automatizar orçamentos e relatórios</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Ganhar agilidade comercial</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Equipe comercial</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 30 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Sistema ou planilha</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Criar template e treinar equipe</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Zero a custo de sistema</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- O7 -->
+      <div class="problema-card">
+        <div class="problema-header" onclick="toggleProblema(this)">
+          <span class="p-icon">💬</span>
+          <span>"Preciso de parcerias para crescer."</span>
+          <span class="p-toggle">▼</span>
+        </div>
+        <div class="problema-body">
+          <div class="secao"><div class="secao-titulo">🔍 Diagnóstico</div>Ausência de estratégia de parcerias e rede de parceiros comerciais.</div>
+          <div class="secao"><div class="secao-titulo">💡 Soluções</div>
+            <div class="tags">
+              <span class="tag">Mapear empresas complementares para parceria</span>
+              <span class="tag">Participar de associações e grupos de negócios</span>
+              <span class="tag">Criar acordo formal de parceria e canais de venda</span>
+            </div>
+          </div>
+          <div class="secao"><div class="secao-titulo">📋 Plano 5W2H</div>
+            <div class="w2h-grid">
+              <div class="w2h-item"><span class="w2h-label">O QUÊ:</span> Criar rede de parceiros</div>
+              <div class="w2h-item"><span class="w2h-label">POR QUÊ:</span> Ampliar canais de venda</div>
+              <div class="w2h-item"><span class="w2h-label">QUEM:</span> Sócio</div>
+              <div class="w2h-item"><span class="w2h-label">QUANDO:</span> 45 dias</div>
+              <div class="w2h-item"><span class="w2h-label">ONDE:</span> Mercado local e online</div>
+              <div class="w2h-item"><span class="w2h-label">COMO:</span> Mapear e formalizar parcerias</div>
+              <div class="w2h-item"><span class="w2h-label">QUANTO:</span> Zero custo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div><!-- /operacional -->
+
+</div><!-- /grid-areas -->
+
+<p style="text-align:center; margin-top:30px; font-size:0.72rem; color:#4a6a8a;">
+  Mapa Mental gerado a partir do documento "Soluções Baseadas em Dados de Ciclos Anteriores" &nbsp;|&nbsp; 40 temas em 6 áreas
+</p>
+
+<script>
+  function toggleArea(header) {
+    const body = header.nextElementSibling;
+    const isHidden = body.style.display === 'none';
+    body.style.display = isHidden ? 'flex' : 'none';
+    header.classList.toggle('collapsed', !isHidden);
+  }
+
+  function toggleProblema(header) {
+    const body = header.nextElementSibling;
+    const isHidden = body.style.display === 'none';
+    body.style.display = isHidden ? 'block' : 'none';
+    header.classList.toggle('collapsed', !isHidden);
+  }
+
+  function expandirTudo() {
+    document.querySelectorAll('.area-body').forEach(b => b.style.display = 'flex');
+    document.querySelectorAll('.area-header').forEach(h => h.classList.remove('collapsed'));
+    document.querySelectorAll('.problema-body').forEach(b => b.style.display = 'block');
+    document.querySelectorAll('.problema-header').forEach(h => h.classList.remove('collapsed'));
+  }
+
+  function recolherTudo() {
+    document.querySelectorAll('.area-body').forEach(b => b.style.display = 'none');
+    document.querySelectorAll('.area-header').forEach(h => h.classList.add('collapsed'));
+    document.querySelectorAll('.problema-body').forEach(b => b.style.display = 'none');
+    document.querySelectorAll('.problema-header').forEach(h => h.classList.add('collapsed'));
+  }
+</script>
+</body>
+</html>
